@@ -1,5 +1,7 @@
 # InternTrack
 
+**Live Link:** *(Will be added once deployed on Vercel — e.g. `https://<your-project>.vercel.app`)*
+
 A mobile-friendly personal planner and web development internship prep tracker built for a 2nd-year B.Tech CSE student targeting a **2027 Web Development Internship** and **2029 SDE Placements**.
 
 Built with **pure HTML, CSS, and vanilla JavaScript** — zero frameworks, zero external dependencies, and 100% local privacy using browser `localStorage`.
