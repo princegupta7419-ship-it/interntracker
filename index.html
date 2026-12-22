@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="InternTrack — Personal planner and web dev internship prep tracker for B.Tech CSE students." />
+  <title>InternTrack — Internship Prep Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">IT</div>
+        <div>
+          <h1 class="brand-name">InternTrack</h1>
+          <p class="brand-sub">Web Dev Internship Prep</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="exportBtn"
+          title="Export backup as JSON"
+          aria-label="Export data as JSON"
+        >
+          <span aria-hidden="true">↓</span>
+          <span class="btn-label">Export</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="importBtn"
+          title="Import backup from JSON"
+          aria-label="Import data from JSON"
+        >
+          <span aria-hidden="true">↑</span>
+          <span class="btn-label">Import</span>
+        </button>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+
+        <button
+          type="button"
+          class="icon-btn theme-btn"
+          id="themeToggle"
+          title="Toggle dark mode"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+        >
+          <span id="themeIcon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-tab active" data-page="today">Today</button>
+      <button type="button" class="nav-tab" data-page="challenge">Java Challenge</button>
+      <button type="button" class="nav-tab" data-page="internships">Internships</button>
+      <button type="button" class="nav-tab" data-page="progress">Progress</button>
+    </nav>
+
+    <!-- Quick-Open Job Portals -->
+    <section class="portals-bar" aria-label="Quick open job sites">
+      <span class="portals-label">Job Portals:</span>
+      <div class="portals-list">
+        <a href="https://internshala.com/internships/web-development-internship/" target="_blank" rel="noopener noreferrer" class="portal-pill">Internshala ↗</a>
+        <a href="https://www.naukri.com/web-development-internship-jobs" target="_blank" rel="noopener noreferrer" class="portal-pill">Naukri ↗</a>
+        <a href="https://in.indeed.com/jobs?q=web+developer+intern" target="_blank" rel="noopener noreferrer" class="portal-pill">Indeed India ↗</a>
+        <a href="https://www.linkedin.com/jobs/search/?keywords=web%20development%20intern&location=India" target="_blank" rel="noopener noreferrer" class="portal-pill">LinkedIn ↗</a>
+      </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- PAGE 1: TODAY -->
+      <section id="page-today" class="page active" aria-labelledby="today-heading">
+        <div class="page-head">
+          <div>
+            <h2 id="today-heading" class="page-title">Today's Plan</h2>
+            <p class="page-subtitle" id="todayDateLabel">Loading date...</p>
+          </div>
+          <div class="date-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="prevDayBtn" aria-label="Previous day">← Prev</button>
+            <input type="date" id="datePicker" class="date-input" aria-label="Select date" />
+            <button type="button" class="btn btn-ghost btn-sm" id="nextDayBtn" aria-label="Next day">Next →</button>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="jumpTodayBtn">Today</button>
+          </div>
+        </div>
+
+        <!-- Daily Progress Summary Card -->
+        <div class="card summary-card">
+          <div class="summary-top">
+            <div>
+              <span class="summary-label" id="summaryBadge">Daily Completion</span>
+              <p class="summary-value">
+                <span id="doneCount">0</span> / <span id="totalCount">0</span> done
+              </p>
+            </div>
+            <div class="summary-percent" id="donePercent">0%</div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="todayProgressBar">
+            <div class="progress-fill" id="todayProgressFill"></div>
+          </div>
+          <div class="summary-meta">
+            <span>Routine: <strong id="routineSummary">0/0</strong></span>
+            <span>Study Tasks: <strong id="taskSummary">0/0</strong></span>
+            <span class="reset-hint">Ticks reset daily · Past days saved</span>
+          </div>
+        </div>
+
+        <!-- Saved Days Quick Strip -->
+        <div class="card history-card">
+          <div class="card-header-compact">
+            <h3 class="section-mini-title">Recent Saved Days</h3>
+            <span class="muted-text" id="savedDaysCount">1 day saved</span>
+          </div>
+          <div class="history-strip" id="historyStrip" aria-label="Recent saved days"></div>
+        </div>
+
+        <!-- Two-Column Grid on Desktop -->
+        <div class="today-grid">
+          <!-- Hourly Routine Planner -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Hourly Routine</h3>
+                <p class="card-subtitle">Editable times · Tick off as you go</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="addRoutineBtn">+ Add Slot</button>
+            </div>
+            <ul class="item-list" id="routineList"></ul>
+          </div>
+
+          <!-- Study Tasks -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Study Tasks</h3>
+                <p class="card-subtitle">Daily focus checklist · Add, edit or delete</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="addTaskBtn">+ Add Task</button>
+            </div>
+            <ul class="item-list" id="taskList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 2: JAVA CHALLENGE -->
+      <section id="page-challenge" class="page" aria-labelledby="challenge-heading">
+        <div class="page-head">
+          <div>
+            <h2 id="challenge-heading" class="page-title">Java Challenge</h2>
+            <p class="page-subtitle" id="challengeDateLabel">2 problems a day · Build your streak</p>
+          </div>
+          <div class="date-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="chPrevDayBtn" aria-label="Previous day">← Prev</button>
+            <input type="date" id="chDatePicker" class="date-input" aria-label="Select challenge date" />
+            <button type="button" class="btn btn-ghost btn-sm" id="chNextDayBtn" aria-label="Next day">Next →</button>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="chJumpTodayBtn">Today</button>
+          </div>
+        </div>
+
+        <!-- Streak & Summary Stats -->
+        <div class="stats-grid">
+          <div class="stat-card stat-highlight">
+            <span class="stat-label">Current Streak</span>
+            <p class="stat-value"><span id="chCurrentStreak">0</span> <span class="stat-unit">days</span></p>
+            <span class="stat-note">Both problems solved</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Best Streak</span>
+            <p class="stat-value"><span id="chBestStreak">0</span> <span class="stat-unit">days</span></p>
+            <span class="stat-note">All-time record</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Problems Solved</span>
+            <p class="stat-value" id="chTotalSolved">0</p>
+            <span class="stat-note">Across all days</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">LinkedIn Posts</span>
+            <p class="stat-value" id="chTotalPosts">0</p>
+            <span class="stat-note">Days posted</span>
+          </div>
+        </div>
+
+        <!-- Daily 2-Problem Log Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" id="chCardTitle">Today's 2 Problems</h3>
+              <p class="card-subtitle">Auto-saves as you type · Complete both to count toward streak</p>
+            </div>
+            <span class="status-pill" id="chDayStatus">0/2 Solved</span>
+          </div>
+
+          <div class="problem-list" id="chProblemList"></div>
+
+          <!-- LinkedIn Post Tracker -->
+          <div class="linkedin-box">
+            <div class="linkedin-top">
+              <label class="checkbox-label">
+                <input type="checkbox" class="check-input" id="chLinkedInCheck" />
+                <span>Posted on LinkedIn</span>
+              </label>
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary btn-sm hidden"
+                id="chOpenPostBtn"
+              >Open Post ↗</a>
+            </div>
+            <label class="field">
+              <span>LinkedIn Post Link</span>
+              <input
+                type="url"
+                id="chLinkedInUrl"
+                placeholder="https://www.linkedin.com/posts/..."
+              />
+            </label>
+          </div>
+        </div>
+
+        <!-- Challenge History -->
+        <div class="card">
+          <div class="card-header-compact">
+            <h3 class="section-mini-title">Recent Challenge History</h3>
+            <span class="muted-text" id="chHistoryCount">0 days logged</span>
+          </div>
+          <ul class="history-list" id="chHistoryList"></ul>
+        </div>
+      </section>
+
+      <!-- PAGE 3: INTERNSHIPS (Placeholder for Step 3) -->
+      <section id="page-internships" class="page" aria-labelledby="internships-heading">
+        <div class="card placeholder-card">
+          <h2 id="internships-heading" class="page-title">Internships</h2>
+          <p class="muted-text">Coming in Step 3 — Application tracker with status, follow-up dates, search, and filters.</p>
+        </div>
+      </section>
+
+      <!-- PAGE 4: PROGRESS (Placeholder for Step 4) -->
+      <section id="page-progress" class="page" aria-labelledby="progress-heading">
+        <div class="card placeholder-card">
+          <h2 id="progress-heading" class="page-title">Progress</h2>
+          <p class="muted-text">Coming in Step 4 — Weekly stats and simple progress chart.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" class="mobile-tab active" data-page="today">
+        <span class="mobile-icon" aria-hidden="true">📅</span>
+        <span>Today</span>
+      </button>
+      <button type="button" class="mobile-tab" data-page="challenge">
+        <span class="mobile-icon" aria-hidden="true">☕</span>
+        <span>Java</span>
+      </button>
+      <button type="button" class="mobile-tab" data-page="internships">
+        <span class="mobile-icon" aria-hidden="true">💼</span>
+        <span>Intern</span>
+      </button>
+      <button type="button" class="mobile-tab" data-page="progress">
+        <span class="mobile-icon" aria-hidden="true">📊</span>
+        <span>Progress</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal for Add / Edit Routine Slot -->
+  <div class="modal-backdrop hidden" id="routineModal" role="dialog" aria-modal="true" aria-labelledby="routineModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="routineModalTitle">Add Routine Slot</h3>
+        <button type="button" class="icon-btn" data-close-modal="routineModal" aria-label="Close">✕</button>
+      </div>
+      <form id="routineForm" class="modal-form">
+        <input type="hidden" id="routineIdInput" />
+        <label class="field">
+          <span>Activity</span>
+          <input type="text" id="routineLabelInput" placeholder="e.g. College, Coding, Rest" required maxlength="60" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Start time</span>
+            <input type="time" id="routineStartInput" required />
+          </label>
+          <label class="field">
+            <span>End time</span>
+            <input type="time" id="routineEndInput" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>Category</span>
+          <select id="routineCategoryInput">
+            <option value="wake">Wake-up</option>
+            <option value="college">College</option>
+            <option value="coaching">Coaching</option>
+            <option value="study">Study</option>
+            <option value="rest">Rest</option>
+            <option value="sleep">Sleep</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="routineModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Slot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal for Add / Edit Study Task -->
+  <div class="modal-backdrop hidden" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">Add Study Task</h3>
+        <button type="button" class="icon-btn" data-close-modal="taskModal" aria-label="Close">✕</button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <input type="hidden" id="taskIdInput" />
+        <label class="field">
+          <span>Task name</span>
+          <input type="text" id="taskTitleInput" placeholder="e.g. JavaScript DOM practice" required maxlength="80" />
+        </label>
+        <label class="field">
+          <span>Duration / Goal</span>
+          <input type="text" id="taskDurationInput" placeholder="e.g. 1 hour — solve 2 problems, one easy and one medium" maxlength="120" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="taskModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="storage.js"></script>
+  <script src="today.js"></script>
+  <script src="challenge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
