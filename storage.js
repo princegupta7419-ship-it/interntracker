@@ -6,10 +6,21 @@
 
 (function () {
   const STORAGE_KEY = "interntrack_v1";
+  const START_DATE = "2027-01-01";
 
   // Returns today's date as "YYYY-MM-DD" in the user's local timezone.
   function getTodayKey() {
     return formatDateKey(new Date());
+  }
+
+  // Returns the date the app opens on: 1 Jan 2027 until that date arrives, then real today.
+  function getInitialSelectedDate() {
+    const today = getTodayKey();
+    return today < START_DATE ? START_DATE : today;
+  }
+
+  function isBeforeStartDate(dateKey) {
+    return Boolean(dateKey && dateKey < START_DATE);
   }
 
   function formatDateKey(date) {
@@ -307,7 +318,10 @@
 
   window.InternStorage = {
     STORAGE_KEY,
+    START_DATE,
     getTodayKey,
+    getInitialSelectedDate,
+    isBeforeStartDate,
     formatDateKey,
     parseDateKey,
     shiftDateKey,

@@ -307,6 +307,12 @@ select:focus-visible {
   transform: scale(0.98);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .btn-sm {
   min-height: 36px;
   padding: 0 12px;

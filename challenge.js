@@ -8,7 +8,7 @@
 
 (function () {
   const S = window.InternStorage;
-  let selectedDate = S.getTodayKey();
+  let selectedDate = S.getInitialSelectedDate();
   let appRef = null;
 
   function formatPrettyDate(dateKey) {
@@ -22,7 +22,9 @@
       year: "numeric"
     });
     if (dateKey === today) return `Today · ${formatted}`;
-    if (dateKey === yesterday) return `Yesterday · ${formatted}`;
+    if (dateKey === yesterday && !S.isBeforeStartDate(dateKey)) return `Yesterday · ${formatted}`;
+    if (dateKey === S.START_DATE && today < S.START_DATE) return `Start Day · ${formatted}`;
+    if (dateKey > today) return `Upcoming · ${formatted}`;
     return `Past Day · ${formatted}`;
   }
 
@@ -281,13 +283,22 @@
     if (!appRef) return;
     const data = appRef.getData();
     const today = S.getTodayKey();
+    const defaultDate = S.getInitialSelectedDate();
+    const isPreLaunch = today < S.START_DATE;
     const entry = S.ensureChallengeLog(data, selectedDate);
 
     document.getElementById("challengeDateLabel").textContent = formatPrettyDate(selectedDate);
     document.getElementById("chDatePicker").value = selectedDate;
-    document.getElementById("chJumpTodayBtn").classList.toggle("hidden", selectedDate === today);
+    document.getElementById("chDatePicker").min = S.START_DATE;
+    document.getElementById("chPrevDayBtn").disabled = selectedDate <= S.START_DATE;
+    document.getElementById("chJumpTodayBtn").textContent = isPreLaunch ? "1 Jan 2027" : "Today";
+    document.getElementById("chJumpTodayBtn").classList.toggle("hidden", selectedDate === defaultDate);
     document.getElementById("chCardTitle").textContent =
-      selectedDate === today ? "Today's 2 Problems" : "Saved Day's 2 Problems";
+      selectedDate === today
+        ? "Today's 2 Problems"
+        : (selectedDate === S.START_DATE && isPreLaunch
+            ? "Day 1 — 2 Problems (1 Jan 2027)"
+            : "Saved Day's 2 Problems");
 
     document.getElementById("chLinkedInCheck").checked = Boolean(entry.postedOnLinkedIn);
     document.getElementById("chLinkedInUrl").value = entry.linkedInUrl || "";
@@ -300,7 +311,9 @@
     appRef = app;
 
     document.getElementById("chPrevDayBtn").addEventListener("click", () => {
-      selectedDate = S.shiftDateKey(selectedDate, -1);
+      const prev = S.shiftDateKey(selectedDate, -1);
+      if (S.isBeforeStartDate(prev)) return;
+      selectedDate = prev;
       render();
     });
 
@@ -311,13 +324,13 @@
 
     document.getElementById("chDatePicker").addEventListener("change", (e) => {
       if (e.target.value) {
-        selectedDate = e.target.value;
+        selectedDate = S.isBeforeStartDate(e.target.value) ? S.START_DATE : e.target.value;
         render();
       }
     });
 
     document.getElementById("chJumpTodayBtn").addEventListener("click", () => {
-      selectedDate = S.getTodayKey();
+      selectedDate = S.getInitialSelectedDate();
       render();
     });
 

@@ -9,7 +9,7 @@
 
 (function () {
   const S = window.InternStorage;
-  let selectedDate = S.getTodayKey();
+  let selectedDate = S.getInitialSelectedDate();
   let lastSeenToday = S.getTodayKey();
   let appRef = null;
 
@@ -43,7 +43,9 @@
       year: "numeric"
     });
     if (dateKey === today) return `Today · ${formatted}`;
-    if (dateKey === yesterday) return `Yesterday · ${formatted}`;
+    if (dateKey === yesterday && !S.isBeforeStartDate(dateKey)) return `Yesterday · ${formatted}`;
+    if (dateKey === S.START_DATE && today < S.START_DATE) return `Start Day · ${formatted}`;
+    if (dateKey > today) return `Upcoming · ${formatted}`;
     return `Past Day · ${formatted}`;
   }
 
@@ -72,9 +74,9 @@
     return S.ensureDailyLog(data, selectedDate);
   }
 
-  // Only updates the template for future days when editing TODAY.
+  // Only updates the template for future days when editing the active default day (Today, or 1 Jan 2027 pre-launch).
   function maybeSyncFutureTemplate(data, log) {
-    if (selectedDate === S.getTodayKey()) {
+    if (selectedDate === S.getInitialSelectedDate()) {
       S.syncTemplateFromToday(data, log);
     }
   }
@@ -83,6 +85,8 @@
     if (!appRef) return;
     const data = appRef.getData();
     const today = S.getTodayKey();
+    const defaultDate = S.getInitialSelectedDate();
+    const isPreLaunch = today < S.START_DATE;
     // Read-only preview so simply viewing an unused day doesn't save it or give it a 0 score.
     const { isSaved, log } = S.getDayView(data, selectedDate);
     const routineItems = sortRoutine(log.routine);
@@ -92,23 +96,30 @@
     const heading = document.getElementById("today-heading");
     const dateLabel = document.getElementById("todayDateLabel");
     const datePicker = document.getElementById("datePicker");
+    const prevDayBtn = document.getElementById("prevDayBtn");
     const jumpTodayBtn = document.getElementById("jumpTodayBtn");
     const summaryBadge = document.getElementById("summaryBadge");
 
     if (selectedDate === today) {
       heading.textContent = "Today's Plan";
       summaryBadge.textContent = isSaved ? "Today's Completion" : "Today (Not Started)";
+    } else if (selectedDate === S.START_DATE && isPreLaunch) {
+      heading.textContent = "Plan Starts 1 Jan 2027";
+      summaryBadge.textContent = isSaved ? "Day 1 Completion" : "Day 1 (Starts 1 Jan 2027)";
     } else if (isSaved) {
       heading.textContent = "Saved Day Log";
       summaryBadge.textContent = "Saved Day Completion";
     } else {
-      heading.textContent = "Unused Day";
+      heading.textContent = selectedDate > today ? "Upcoming Day" : "Unused Day";
       summaryBadge.textContent = "No Activity Logged";
     }
 
     dateLabel.textContent = formatPrettyDate(selectedDate);
     datePicker.value = selectedDate;
-    jumpTodayBtn.classList.toggle("hidden", selectedDate === today);
+    datePicker.min = S.START_DATE;
+    prevDayBtn.disabled = selectedDate <= S.START_DATE;
+    jumpTodayBtn.textContent = isPreLaunch ? "1 Jan 2027" : "Today";
+    jumpTodayBtn.classList.toggle("hidden", selectedDate === defaultDate);
 
     // Summary stats & progress bar
     if (isSaved) {
@@ -147,15 +158,24 @@
     const countLabel = document.getElementById("savedDaysCount");
     const today = S.getTodayKey();
 
-    // Show last 7 days plus any saved dates and currently selected date.
-    const dateSet = new Set(Object.keys(data.dailyLogs));
-    for (let i = 0; i < 7; i++) {
-      dateSet.add(S.shiftDateKey(today, -i));
+    // Start the timeline on 1 Jan 2027 (never showing pre-start Dec 2026 unused chips).
+    const dateSet = new Set(Object.keys(data.dailyLogs).filter((d) => !S.isBeforeStartDate(d)));
+    if (today < S.START_DATE) {
+      for (let i = 0; i < 7; i++) {
+        dateSet.add(S.shiftDateKey(S.START_DATE, i));
+      }
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const d = S.shiftDateKey(today, -i);
+        if (!S.isBeforeStartDate(d)) dateSet.add(d);
+      }
     }
-    dateSet.add(selectedDate);
+    if (!S.isBeforeStartDate(selectedDate)) {
+      dateSet.add(selectedDate);
+    }
 
     const sortedDates = Array.from(dateSet).sort().slice(-10);
-    const totalSaved = Object.keys(data.dailyLogs).length;
+    const totalSaved = Object.keys(data.dailyLogs).filter((d) => !S.isBeforeStartDate(d)).length;
     countLabel.textContent = `${totalSaved} day${totalSaved === 1 ? "" : "s"} saved`;
 
     strip.innerHTML = "";
@@ -163,7 +183,9 @@
       const dateObj = S.parseDateKey(dateKey);
       const weekday = dateKey === today
         ? "TODAY"
-        : dateObj.toLocaleDateString("en-IN", { weekday: "short" }).toUpperCase();
+        : (dateKey === S.START_DATE && today < S.START_DATE
+            ? "DAY 1"
+            : dateObj.toLocaleDateString("en-IN", { weekday: "short" }).toUpperCase());
       const dayMonth = dateObj.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
       const isSaved = S.hasDailyLog(data, dateKey);
@@ -432,7 +454,9 @@
     document.getElementById("taskForm").addEventListener("submit", handleTaskSubmit);
 
     document.getElementById("prevDayBtn").addEventListener("click", () => {
-      selectedDate = S.shiftDateKey(selectedDate, -1);
+      const prev = S.shiftDateKey(selectedDate, -1);
+      if (S.isBeforeStartDate(prev)) return;
+      selectedDate = prev;
       render();
     });
 
@@ -443,13 +467,13 @@
 
     document.getElementById("datePicker").addEventListener("change", (e) => {
       if (e.target.value) {
-        selectedDate = e.target.value;
+        selectedDate = S.isBeforeStartDate(e.target.value) ? S.START_DATE : e.target.value;
         render();
       }
     });
 
     document.getElementById("jumpTodayBtn").addEventListener("click", () => {
-      selectedDate = S.getTodayKey();
+      selectedDate = S.getInitialSelectedDate();
       render();
     });
 

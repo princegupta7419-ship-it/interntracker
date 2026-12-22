@@ -1,6 +1,7 @@
 # InternTrack
 
-**Live Link:** *(Will be added once deployed on Vercel — e.g. `https://<your-project>.vercel.app`)*
+**Live Link:** [https://interntracker-kv2i.vercel.app/](https://interntracker-kv2i.vercel.app/)  
+**Program Start Date:** 1 January 2027 (`2027-01-01`)
 
 A mobile-friendly personal planner and web development internship prep tracker built for a 2nd-year B.Tech CSE student targeting a **2027 Web Development Internship** and **2029 SDE Placements**.
 
